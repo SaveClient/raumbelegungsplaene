@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Raum 204 · Raumbelegung</title>
+  <link rel="stylesheet" href="styles.css?v=3">
+  <script defer src="vendor/ical.js"></script>
+  <script defer src="calendar.js?v=2"></script>
+  <script defer src="app.js?v=3"></script>
+</head>
+<body>
+  <main class="dashboard">
+    <p class="load-error" id="load-error" role="alert" hidden></p>
+
+    <div class="status-grid" id="status-grid" hidden>
+      <section class="current-card" id="current-card" aria-label="Aktueller Raumstatus">
+        <p class="panel-label">Aktuell</p>
+        <div class="current-content">
+          <h1 id="current-title"></h1>
+          <p class="current-time" id="current-time"></p>
+        </div>
+      </section>
+
+      <section class="next-card" aria-labelledby="next-label">
+        <h2 class="panel-label" id="next-label">Als Nächstes</h2>
+        <div>
+          <p class="next-title" id="next-title"></p>
+          <p class="next-time" id="next-time"></p>
+        </div>
+      </section>
+    </div>
+
+    <section class="week" id="week" aria-labelledby="week-heading" hidden>
+      <div class="week-toolbar">
+        <h2 class="week-heading" id="week-heading">
+          <span id="week-number"></span>
+          <span class="week-range" id="week-range"></span>
+        </h2>
+        <button class="calendar-button" id="open-calendar" type="button" aria-haspopup="dialog">iCal verbinden</button>
+      </div>
+      <div class="calendar" id="calendar"></div>
+      <p class="calendar-note" id="calendar-note" role="status" hidden></p>
+    </section>
+  </main>
+
+  <dialog class="calendar-settings" id="calendar-settings" aria-labelledby="calendar-settings-title">
+    <div class="settings-header">
+      <h2 id="calendar-settings-title">Kalender verbinden</h2>
+      <form method="dialog"><button class="calendar-button">Schließen</button></form>
+    </div>
+    <form class="calendar-form" id="calendar-link-form">
+      <label for="calendar-url">iCal-Link</label>
+      <p id="calendar-url-help">Vollständiger Kalenderlink mit Schlüssel, falls vorhanden.</p>
+      <input id="calendar-url" type="password" placeholder="https://… oder webcal://…" autocomplete="off" spellcheck="false" aria-describedby="calendar-url-help" required>
+      <button class="calendar-button primary" type="submit">Verbinden</button>
+    </form>
+    <form class="calendar-form" id="calendar-file-form">
+      <label for="calendar-file">Kalenderdatei (.ics)</label>
+      <input id="calendar-file" type="file" accept=".ics,text/calendar" required>
+      <button class="calendar-button" type="submit">Datei öffnen</button>
+    </form>
+    <p class="settings-message" id="calendar-message" role="status" hidden></p>
+    <button class="calendar-button" id="reset-calendar" type="button" hidden>Zurück zur Demo</button>
+  </dialog>
+
+  <!-- Offline-Kopie der Beispieldaten für das direkte Öffnen per Doppelklick. -->
+  <script type="application/json" id="offline-data">
+{
+  "raum": {
+    "name": "Raum 204",
+    "beschreibung": "Besprechungsraum · 2. Obergeschoss"
+  },
+  "demoZeit": "2026-12-16T11:12:00",
+  "termine": [
+    { "titel": "Technische Mechanik", "start": "2026-12-14T08:00", "ende": "2026-12-14T09:30" },
+    { "titel": "Grundlagen der Programmierung", "start": "2026-12-14T10:00", "ende": "2026-12-14T11:30" },
+    { "titel": "Wirtschaftsinformatik", "start": "2026-12-14T14:00", "ende": "2026-12-14T15:30" },
+    { "titel": "Digitale Systeme", "start": "2026-12-15T08:00", "ende": "2026-12-15T09:30" },
+    { "titel": "Einführung in die BWL", "start": "2026-12-15T12:00", "ende": "2026-12-15T13:30" },
+    { "titel": "Mathematik 1", "start": "2026-12-16T10:00", "ende": "2026-12-16T11:30" },
+    { "titel": "Datenbanken", "start": "2026-12-16T12:00", "ende": "2026-12-16T13:30" },
+    { "titel": "Elektrotechnik", "start": "2026-12-17T08:00", "ende": "2026-12-17T09:30" },
+    { "titel": "Softwaretechnik", "start": "2026-12-17T10:00", "ende": "2026-12-17T11:30" },
+    { "titel": "Rechnernetze", "start": "2026-12-17T14:00", "ende": "2026-12-17T15:30" },
+    { "titel": "Statistik", "start": "2026-12-18T10:00", "ende": "2026-12-18T11:30" },
+    { "titel": "Webentwicklung", "start": "2026-12-18T12:00", "ende": "2026-12-18T13:30" },
+    { "titel": "Technische Mechanik", "start": "2026-12-21T08:00", "ende": "2026-12-21T09:30" },
+    { "titel": "Grundlagen der Programmierung", "start": "2026-12-22T10:00", "ende": "2026-12-22T11:30" }
+  ]
+}
+  </script>
+</body>
+</html>
