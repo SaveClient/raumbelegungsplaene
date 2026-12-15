@@ -101,7 +101,11 @@ function parseSchedule(data) {
   });
 
   events.sort((first, second) => first.start - second.start);
-  return { room: data.raum, demoTime, events };
+  const published = data.veroeffentlicht === true;
+  return {
+    room: data.raum, demoTime, events, published,
+    eventsForWeek: published && !demoTime ? () => events : undefined,
+  };
 }
 
 function renderStatus(events, now) {
@@ -260,6 +264,7 @@ function nextUpdateTime(events, now) {
 async function start() {
   let schedule = parseSchedule(await loadSchedule());
   document.title = schedule.room.name + " · Raumbelegung";
+  const refreshPublication = schedule.published;
 
   let selectedWeek;
   let liveWeek;
@@ -272,7 +277,7 @@ async function start() {
   function render() {
     const now = schedule.demoTime ?? new Date();
     const currentWeek = startOfWeek(now);
-    const weekStart = selectedWeek ?? currentWeek;
+    const weekStart = schedule.eventsForWeek ? selectedWeek ?? currentWeek : currentWeek;
     const sourceChanged = schedule !== renderedSchedule;
     const weekChanged = +weekStart !== displayedWeek;
 
@@ -319,7 +324,7 @@ async function start() {
   previousWeek.addEventListener("click", () => changeWeek(-1));
   nextWeek.addEventListener("click", () => changeWeek(1));
 
-  setupCalendarSettings((replacement) => {
+  function applySchedule(replacement) {
     const previous = schedule;
     schedule = replacement;
     try {
@@ -330,18 +335,40 @@ async function start() {
       throw error;
     }
     document.title = schedule.room.name + " · Raumbelegung";
-    element("open-calendar").hidden = true;
-    previousWeek.hidden = false;
-    nextWeek.hidden = false;
-    element("week-toolbar").classList.add("is-connected");
-  });
+    updateNavigation();
+  }
 
+  function updateNavigation() {
+    const connected = Boolean(schedule.eventsForWeek);
+    element("open-calendar").hidden = connected || refreshPublication;
+    previousWeek.hidden = !connected;
+    nextWeek.hidden = !connected;
+    element("week-toolbar").classList.toggle("is-connected", connected);
+  }
+
+  setupCalendarSettings(applySchedule);
+  updateNavigation();
   render();
   element("status-grid").hidden = false;
   element("week").hidden = false;
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) render();
   });
+  if (refreshPublication) {
+    async function refreshPublishedSchedule() {
+      try {
+        applySchedule(parseSchedule(await loadSchedule()));
+        setText("calendar-note", "");
+        element("calendar-note").hidden = true;
+      } catch {
+        setText("calendar-note", "Kalender konnte nicht aktualisiert werden. Letzter geladener Stand.");
+        element("calendar-note").hidden = false;
+      } finally {
+        window.setTimeout(refreshPublishedSchedule, 15 * 60_000);
+      }
+    }
+    window.setTimeout(refreshPublishedSchedule, 15 * 60_000);
+  }
 }
 
 function setupCalendarSettings(setSchedule) {

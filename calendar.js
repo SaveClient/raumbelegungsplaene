@@ -37,43 +37,64 @@ function calendarLink(input) {
   return url.href;
 }
 
+function mosesRelayUrl() {
+  const { protocol, hostname } = window.location;
+  if (protocol === "http:" && ["127.0.0.1", "localhost"].includes(hostname)) {
+    return "./api/moses-calendar";
+  }
+  const configured = document.querySelector('meta[name="moses-relay-url"]')?.content.trim();
+  if (!configured) return null;
+
+  let endpoint;
+  try {
+    endpoint = new URL(configured);
+  } catch {
+    throw new Error("Die URL des Kalenderdienstes ist ungültig.");
+  }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+    throw new Error("Der Kalenderdienst braucht eine HTTPS-Adresse ohne Zugangsdaten.");
+  }
+  return endpoint.href;
+}
+
 async function fetchCalendar(url) {
   const parsed = new URL(url);
   const mosesKey = parsed.origin === "https://" + mosesHost
     && !parsed.search
     && mosesCalendarPath.exec(parsed.pathname)?.[1];
-  const useRelay = mosesKey
-    && window.location.protocol === "http:"
-    && ["127.0.0.1", "localhost"].includes(window.location.hostname);
+  const relay = mosesKey ? mosesRelayUrl() : null;
   let response;
   try {
-    response = await fetch(useRelay ? "./api/moses-calendar" : url, {
-      ...(useRelay ? { method: "POST", body: mosesKey } : {}),
+    response = await fetch(relay ?? url, {
+      ...(relay ? { method: "POST", body: mosesKey, redirect: "error" } : {}),
       credentials: "omit",
       referrerPolicy: "no-referrer",
       cache: "no-store",
       signal: AbortSignal.timeout(12_000),
     });
   } catch {
-    throw new Error(useRelay
-      ? "Der lokale Kalenderdienst ist nicht erreichbar."
-      : "Der Kalenderlink ist im Browser nicht erreichbar.");
+    if (relay) throw new Error("Der konfigurierte Kalenderdienst ist nicht erreichbar.");
+    if (mosesKey) throw new Error("Der Browser konnte Moses nicht direkt abrufen. Für diese Website ist noch kein Kalenderdienst eingerichtet.");
+    throw new Error("Der Kalenderlink ist im Browser nicht erreichbar.");
   }
   if (!response.ok) {
-    if (useRelay && response.status === 501) {
+    if (relay && response.status === 501) {
       throw new Error("Für Moses-Links bitte die Demo mit dem lokalen Kalenderdienst öffnen (Port 8043).");
     }
-    if (useRelay && [404, 410].includes(response.status)) {
+    if (relay && [404, 410].includes(response.status)) {
       throw new Error("Moses findet diesen Kalenderlink nicht (HTTP " + response.status + "). Bitte kopiere einen aktuellen Freigabelink aus Moses.");
     }
-    if (useRelay && [401, 403].includes(response.status)) {
+    if (relay && [401, 403].includes(response.status)) {
       throw new Error("Moses gibt den Kalender ohne Anmeldung nicht frei. Verwende einen Freigabelink.");
     }
-    if (useRelay && response.status === 422) {
+    if (relay && response.status === 422) {
       throw new Error("Moses hat keine iCal-Datei geliefert. Prüfe, ob der Link direkt auf einen Kalenderexport verweist.");
     }
     if (response.status === 413) {
       throw new Error("Der Kalender ist größer als 2 MB. Verwende einen Export für einen einzelnen Raum.");
+    }
+    if (relay && response.status === 502) {
+      throw new Error("Der Kalenderdienst konnte Moses nicht erreichen.");
     }
     throw new Error("Der Kalender konnte nicht geladen werden (HTTP " + response.status + ").");
   }
