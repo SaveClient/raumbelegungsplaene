@@ -93,6 +93,10 @@ async function build() {
   } else {
     output = JSON.parse(await readFile(filename("belegung.json"), "utf8"));
     output.veroeffentlicht = true;
+    const repository = process.env.GITHUB_REPOSITORY;
+    if (/^[\w.-]+\/[\w.-]+$/.test(repository)) {
+      output.kalenderEinrichten = "https://github.com/" + repository + "/settings/secrets/actions/new";
+    }
   }
 
   await mkdir(site("vendor"), { recursive: true });

@@ -102,8 +102,11 @@ function parseSchedule(data) {
 
   events.sort((first, second) => first.start - second.start);
   const published = data.veroeffentlicht === true;
+  const setupUrl = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/settings\/secrets\/actions\/new$/.test(data.kalenderEinrichten)
+    ? data.kalenderEinrichten
+    : null;
   return {
-    room: data.raum, demoTime, events, published,
+    room: data.raum, demoTime, events, published, setupUrl,
     eventsForWeek: published && !demoTime ? () => events : undefined,
   };
 }
@@ -340,7 +343,11 @@ async function start() {
 
   function updateNavigation() {
     const connected = Boolean(schedule.eventsForWeek);
-    element("open-calendar").hidden = connected || refreshPublication;
+    const setupLink = element("setup-published-calendar");
+    const showSetupLink = !connected && refreshPublication && Boolean(schedule.setupUrl);
+    if (showSetupLink) setupLink.href = schedule.setupUrl;
+    setupLink.hidden = !showSetupLink;
+    element("open-calendar").hidden = connected || showSetupLink;
     previousWeek.hidden = !connected;
     nextWeek.hidden = !connected;
     element("week-toolbar").classList.toggle("is-connected", connected);

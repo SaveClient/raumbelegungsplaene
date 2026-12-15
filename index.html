@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>Raum 204 · Raumbelegung</title>
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
   <script defer src="vendor/ical.js"></script>
   <script defer src="calendar.js?v=5"></script>
-  <script defer src="app.js?v=6"></script>
+  <script defer src="app.js?v=7"></script>
 </head>
 <body>
   <main class="dashboard">
@@ -40,6 +40,7 @@
           <span class="week-range" id="week-range"></span>
         </h2>
         <button class="calendar-button" id="open-calendar" type="button" aria-haspopup="dialog">iCal verbinden</button>
+        <a class="calendar-button" id="setup-published-calendar" hidden>iCal verbinden</a>
         <button class="week-arrow next" id="next-week" type="button" aria-label="Nächste Woche" aria-controls="calendar" hidden></button>
       </div>
       <div class="calendar" id="calendar"></div>
