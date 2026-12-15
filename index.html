@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>Raum 204 · Raumbelegung</title>
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=5">
   <script defer src="vendor/ical.js"></script>
-  <script defer src="calendar.js?v=2"></script>
-  <script defer src="app.js?v=3"></script>
+  <script defer src="calendar.js?v=4"></script>
+  <script defer src="app.js?v=5"></script>
 </head>
 <body>
   <main class="dashboard">
@@ -33,12 +33,14 @@
     </div>
 
     <section class="week" id="week" aria-labelledby="week-heading" hidden>
-      <div class="week-toolbar">
-        <h2 class="week-heading" id="week-heading">
+      <div class="week-toolbar" id="week-toolbar">
+        <button class="week-arrow previous" id="previous-week" type="button" aria-label="Vorherige Woche" aria-controls="calendar" hidden></button>
+        <h2 class="week-heading" id="week-heading" aria-live="polite">
           <span id="week-number"></span>
           <span class="week-range" id="week-range"></span>
         </h2>
         <button class="calendar-button" id="open-calendar" type="button" aria-haspopup="dialog">iCal verbinden</button>
+        <button class="week-arrow next" id="next-week" type="button" aria-label="Nächste Woche" aria-controls="calendar" hidden></button>
       </div>
       <div class="calendar" id="calendar"></div>
       <p class="calendar-note" id="calendar-note" role="status" hidden></p>
@@ -52,17 +54,9 @@
     </div>
     <form class="calendar-form" id="calendar-link-form">
       <label for="calendar-url">iCal-Link</label>
-      <p id="calendar-url-help">Vollständiger Kalenderlink mit Schlüssel, falls vorhanden.</p>
-      <input id="calendar-url" type="password" placeholder="https://… oder webcal://…" autocomplete="off" spellcheck="false" aria-describedby="calendar-url-help" required>
-      <button class="calendar-button primary" type="submit">Verbinden</button>
+      <input id="calendar-url" type="password" autocomplete="off" spellcheck="false" required>
+      <button class="calendar-button primary" id="connect-calendar" type="submit">Verbinden</button>
     </form>
-    <form class="calendar-form" id="calendar-file-form">
-      <label for="calendar-file">Kalenderdatei (.ics)</label>
-      <input id="calendar-file" type="file" accept=".ics,text/calendar" required>
-      <button class="calendar-button" type="submit">Datei öffnen</button>
-    </form>
-    <p class="settings-message" id="calendar-message" role="status" hidden></p>
-    <button class="calendar-button" id="reset-calendar" type="button" hidden>Zurück zur Demo</button>
   </dialog>
 
   <!-- Offline-Kopie der Beispieldaten für das direkte Öffnen per Doppelklick. -->

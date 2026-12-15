@@ -1,25 +1,47 @@
 "use strict";
 
 const calendarSizeLimit = 2 * 1024 * 1024;
+const mosesHost = "stundenplan.fh-erfurt.de";
+const mosesCalendarPath = /^\/moses\/cal\/export\/([A-Za-z0-9_-]{1,128})\/?$/;
 
 function calendarLink(input) {
+  let candidate = input.replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, "").trim();
+  const markdown = /^\[[^\]]*\]\(<?([^<>\s]+?)>?\)[.…]*$/.exec(candidate);
+  if (markdown) candidate = markdown[1];
+  candidate = candidate.replace(/^<([^<>]+)>[.…]*$/, "$1")
+    .replace(/^(["'„“`])(.+?)["'“”`][.…]*$/, "$2")
+    .replace(/^webcals?:(?=https:\/\/)/i, "")
+    .replace(/^webcals?:\/{2}/i, "https://");
+
+  if (/^(?:\/\/)?stundenplan\.fh-erfurt\.de\//i.test(candidate)) {
+    candidate = "https://" + candidate.replace(/^\/\//, "");
+  }
+
   let url;
   try {
-    url = new URL(input.trim().replace(/^webcal:\/\//i, "https://"));
+    url = new URL(candidate);
   } catch {
-    throw new Error("Bitte gib den vollständigen iCal-Link ein.");
+    throw new Error("Die Eingabe konnte nicht als Kalenderadresse gelesen werden. Kopiere die Abo-Adresse aus den Kalendereinstellungen (https:// oder webcal://).");
+  }
+  if (url.hostname === mosesHost && !url.port && !url.search) {
+    const path = url.pathname.replace(/(?:\.|%E2%80%A6)+$/gi, "");
+    if (mosesCalendarPath.test(path)) {
+      if (url.protocol === "http:") url.protocol = "https:";
+      url.pathname = path;
+    }
   }
   if (url.protocol !== "https:" || url.username || url.password) {
-    throw new Error("Bitte verwende einen HTTPS- oder webcal-Link ohne Benutzername und Passwort.");
+    throw new Error("Bitte verwende eine HTTPS- oder webcal-Adresse ohne eingebetteten Benutzernamen oder Passwort.");
   }
+  url.hash = "";
   return url.href;
 }
 
 async function fetchCalendar(url) {
   const parsed = new URL(url);
-  const mosesKey = parsed.origin === "https://stundenplan.fh-erfurt.de"
+  const mosesKey = parsed.origin === "https://" + mosesHost
     && !parsed.search
-    && /^\/moses\/cal\/export\/([A-Za-z0-9_-]{1,128})\/?$/.exec(parsed.pathname)?.[1];
+    && mosesCalendarPath.exec(parsed.pathname)?.[1];
   const useRelay = mosesKey
     && window.location.protocol === "http:"
     && ["127.0.0.1", "localhost"].includes(window.location.hostname);
@@ -35,7 +57,7 @@ async function fetchCalendar(url) {
   } catch {
     throw new Error(useRelay
       ? "Der lokale Kalenderdienst ist nicht erreichbar."
-      : "Der Kalenderlink ist im Browser nicht erreichbar. Du kannst stattdessen eine .ics-Datei öffnen.");
+      : "Der Kalenderlink ist im Browser nicht erreichbar.");
   }
   if (!response.ok) {
     if (useRelay && response.status === 501) {
@@ -45,7 +67,7 @@ async function fetchCalendar(url) {
       throw new Error("Moses findet diesen Kalenderlink nicht (HTTP " + response.status + "). Bitte kopiere einen aktuellen Freigabelink aus Moses.");
     }
     if (useRelay && [401, 403].includes(response.status)) {
-      throw new Error("Moses gibt den Kalender ohne Anmeldung nicht frei. Verwende einen Freigabelink oder öffne eine exportierte .ics-Datei.");
+      throw new Error("Moses gibt den Kalender ohne Anmeldung nicht frei. Verwende einen Freigabelink.");
     }
     if (useRelay && response.status === 422) {
       throw new Error("Moses hat keine iCal-Datei geliefert. Prüfe, ob der Link direkt auf einen Kalenderexport verweist.");
@@ -94,7 +116,7 @@ function parseCalendar(content) {
     calendar = new ICAL.Component(ICAL.parse(content.trim()));
     if (calendar.name !== "vcalendar") throw new Error();
   } catch {
-    throw new Error("Die Daten sind kein gültiger iCal-Kalender. Verwende einen iCal-Link oder eine .ics-Datei.");
+    throw new Error("Der Link liefert keinen gültigen iCal-Kalender.");
   }
 
   const components = calendar.getAllSubcomponents("vevent");

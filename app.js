@@ -258,27 +258,40 @@ function nextUpdateTime(events, now) {
 }
 
 async function start() {
-  const demo = parseSchedule(await loadSchedule());
-  let schedule = demo;
+  let schedule = parseSchedule(await loadSchedule());
   document.title = schedule.room.name + " · Raumbelegung";
 
+  let selectedWeek;
+  let liveWeek;
   let displayedWeek;
   let renderedSchedule;
   let events = [];
+  let calendarEvents = [];
   let tiles = [];
   let timer;
   function render() {
     const now = schedule.demoTime ?? new Date();
-    const weekStart = startOfWeek(now);
-    if (+weekStart !== displayedWeek || schedule !== renderedSchedule) {
-      const newEvents = schedule.eventsForWeek?.(weekStart) ?? schedule.events;
-      if (+weekStart !== displayedWeek || JSON.stringify(newEvents) !== JSON.stringify(events)) {
+    const currentWeek = startOfWeek(now);
+    const weekStart = selectedWeek ?? currentWeek;
+    const sourceChanged = schedule !== renderedSchedule;
+    const weekChanged = +weekStart !== displayedWeek;
+
+    const liveEvents = sourceChanged || +currentWeek !== liveWeek
+      ? schedule.eventsForWeek?.(currentWeek) ?? schedule.events
+      : events;
+    if (sourceChanged || weekChanged) {
+      const newEvents = +weekStart === +currentWeek
+        ? liveEvents
+        : schedule.eventsForWeek(weekStart);
+      if (weekChanged || JSON.stringify(newEvents) !== JSON.stringify(calendarEvents)) {
         tiles = renderWeek(weekStart, newEvents);
       }
-      events = newEvents;
-      displayedWeek = +weekStart;
-      renderedSchedule = schedule;
+      calendarEvents = newEvents;
     }
+    events = liveEvents;
+    liveWeek = +currentWeek;
+    displayedWeek = +weekStart;
+    renderedSchedule = schedule;
     renderStatus(events, now);
     updateEventStates(tiles, now);
     window.clearTimeout(timer);
@@ -287,9 +300,28 @@ async function start() {
     }
   }
 
+  function changeWeek(direction) {
+    const previous = selectedWeek;
+    const current = startOfWeek(new Date());
+    const target = addDays(selectedWeek ?? current, direction * 7);
+    selectedWeek = +target === +current ? undefined : target;
+    try {
+      render();
+    } catch (error) {
+      selectedWeek = previous;
+      setText("calendar-note", error.message);
+      element("calendar-note").hidden = false;
+    }
+  }
+
+  const previousWeek = element("previous-week");
+  const nextWeek = element("next-week");
+  previousWeek.addEventListener("click", () => changeWeek(-1));
+  nextWeek.addEventListener("click", () => changeWeek(1));
+
   setupCalendarSettings((replacement) => {
     const previous = schedule;
-    schedule = replacement ?? demo;
+    schedule = replacement;
     try {
       render();
     } catch (error) {
@@ -298,6 +330,10 @@ async function start() {
       throw error;
     }
     document.title = schedule.room.name + " · Raumbelegung";
+    element("open-calendar").hidden = true;
+    previousWeek.hidden = false;
+    nextWeek.hidden = false;
+    element("week-toolbar").classList.add("is-connected");
   });
 
   render();
@@ -311,16 +347,15 @@ async function start() {
 function setupCalendarSettings(setSchedule) {
   const dialog = element("calendar-settings");
   const linkForm = element("calendar-link-form");
-  const fileForm = element("calendar-file-form");
-  const reset = element("reset-calendar");
-  const submitButtons = dialog.querySelectorAll('button[type="submit"]');
+  const input = element("calendar-url");
+  const submitButton = element("connect-calendar");
   let feedUrl = null;
   let feedVersion = 0;
   let refreshTimer;
 
-  function showMessage(id, message) {
-    setText(id, message);
-    element(id).hidden = !message;
+  function showCalendarNote(message) {
+    setText("calendar-note", message);
+    element("calendar-note").hidden = !message;
   }
 
   function scheduleRefresh() {
@@ -334,70 +369,41 @@ function setupCalendarSettings(setSchedule) {
       const content = await fetchCalendar(feedUrl);
       if (version !== feedVersion) return;
       setSchedule(parseCalendar(content));
-      showMessage("calendar-note", "");
+      showCalendarNote("");
     } catch {
       if (version === feedVersion) {
-        showMessage("calendar-note", "Kalender konnte nicht aktualisiert werden. Letzter geladener Stand.");
+        showCalendarNote("Kalender konnte nicht aktualisiert werden. Letzter geladener Stand.");
       }
     } finally {
       if (version === feedVersion) scheduleRefresh();
     }
   }
 
-  async function connect(load, url = null) {
-    for (const button of submitButtons) button.disabled = true;
-    showMessage("calendar-message", "Kalender wird geladen …");
+  element("open-calendar").addEventListener("click", () => {
+    input.setCustomValidity("");
+    dialog.showModal();
+  });
+  input.addEventListener("input", () => input.setCustomValidity(""));
+  submitButton.addEventListener("click", () => input.setCustomValidity(""));
+  linkForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (submitButton.disabled) return;
+    submitButton.disabled = true;
     try {
-      setSchedule(parseCalendar(await load()));
+      const url = calendarLink(input.value);
+      setSchedule(parseCalendar(await fetchCalendar(url)));
       feedUrl = url;
       feedVersion += 1;
       scheduleRefresh();
-      reset.hidden = false;
       linkForm.reset();
-      fileForm.reset();
-      showMessage("calendar-note", "");
-      showMessage("calendar-message", "");
+      showCalendarNote("");
       dialog.close();
     } catch (error) {
-      showMessage("calendar-message", error.message);
+      input.setCustomValidity(error.message);
+      if (dialog.open) input.reportValidity();
     } finally {
-      for (const button of submitButtons) button.disabled = false;
+      submitButton.disabled = false;
     }
-  }
-
-  element("open-calendar").addEventListener("click", () => dialog.showModal());
-  linkForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    try {
-      const url = calendarLink(element("calendar-url").value);
-      connect(() => fetchCalendar(url), url);
-    } catch (error) {
-      showMessage("calendar-message", error.message);
-    }
-  });
-
-  fileForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const file = element("calendar-file").files[0];
-    if (!file) return;
-    if (file.size > calendarSizeLimit) {
-      showMessage("calendar-message", "Die Kalenderdatei darf höchstens 2 MB groß sein.");
-      return;
-    }
-    connect(() => file.text());
-  });
-
-  reset.addEventListener("click", () => {
-    feedVersion += 1;
-    feedUrl = null;
-    scheduleRefresh();
-    setSchedule(null);
-    reset.hidden = true;
-    linkForm.reset();
-    fileForm.reset();
-    showMessage("calendar-note", "");
-    showMessage("calendar-message", "");
-    dialog.close();
   });
 }
 
