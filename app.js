@@ -101,14 +101,7 @@ function parseSchedule(data) {
   });
 
   events.sort((first, second) => first.start - second.start);
-  const published = data.veroeffentlicht === true;
-  const setupUrl = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/settings\/secrets\/actions\/new$/.test(data.kalenderEinrichten)
-    ? data.kalenderEinrichten
-    : null;
-  return {
-    room: data.raum, demoTime, events, published, setupUrl,
-    eventsForWeek: published && !demoTime ? () => events : undefined,
-  };
+  return { demoTime, events };
 }
 
 function renderStatus(events, now) {
@@ -182,11 +175,11 @@ function makeEvent(segment, position) {
   return tile;
 }
 
-function renderWeek(weekStart, events) {
-  const weekEnd = addDays(weekStart, 6);
-  setText("week-number", "KW " + isoWeekNumber(weekStart));
+function renderWeek(weekStart, events, dayCount = 6) {
+  const weekEnd = addDays(weekStart, dayCount - 1);
+  if (element("week-number")) setText("week-number", "KW " + isoWeekNumber(weekStart));
   setText("week-range", rangeFormat.formatRange(weekStart, weekEnd));
-  const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
+  const days = Array.from({ length: dayCount }, (_, index) => addDays(weekStart, index));
   const segmentsByDay = days.map((date) => segmentsForDay(events, date));
   const segments = segmentsByDay.flat();
   const firstHour = Math.floor(Math.min(8 * 60, ...segments.map((segment) => segment.from)) / 60);
@@ -239,6 +232,7 @@ function renderWeek(weekStart, events) {
     return column;
   });
 
+  element("calendar").dataset.days = dayCount;
   element("calendar").replaceChildren(axis, ...columns, lines);
   return tiles;
 }
@@ -254,191 +248,52 @@ function updateEventStates(tiles, now) {
   }
 }
 
-function nextUpdateTime(events, now) {
-  let nextUpdate = +addDays(startOfWeek(now), 7);
-  for (const event of events) {
-    for (const boundary of [event.start, event.end, startOfDay(event.start), startOfDay(event.end)]) {
-      if (now < boundary && boundary < nextUpdate) nextUpdate = +boundary;
-    }
-  }
-  return nextUpdate;
-}
-
 async function start() {
-  let schedule = parseSchedule(await loadSchedule());
-  document.title = schedule.room.name + " · Raumbelegung";
-  const refreshPublication = schedule.published;
+  const schedule = parseSchedule(await loadSchedule());
 
-  let selectedWeek;
-  let liveWeek;
-  let displayedWeek;
-  let renderedSchedule;
-  let events = [];
-  let calendarEvents = [];
-  let tiles = [];
-  let timer;
-  function render() {
+  if (element("eink-display")) {
     const now = schedule.demoTime ?? new Date();
-    const currentWeek = startOfWeek(now);
-    const weekStart = schedule.eventsForWeek ? selectedWeek ?? currentWeek : currentWeek;
-    const sourceChanged = schedule !== renderedSchedule;
-    const weekChanged = +weekStart !== displayedWeek;
-
-    const liveEvents = sourceChanged || +currentWeek !== liveWeek
-      ? schedule.eventsForWeek?.(currentWeek) ?? schedule.events
-      : events;
-    if (sourceChanged || weekChanged) {
-      const newEvents = +weekStart === +currentWeek
-        ? liveEvents
-        : schedule.eventsForWeek(weekStart);
-      if (weekChanged || JSON.stringify(newEvents) !== JSON.stringify(calendarEvents)) {
-        tiles = renderWeek(weekStart, newEvents);
-      }
-      calendarEvents = newEvents;
-    }
-    events = liveEvents;
-    liveWeek = +currentWeek;
-    displayedWeek = +weekStart;
-    renderedSchedule = schedule;
-    renderStatus(events, now);
+    const tiles = renderWeek(startOfWeek(now), schedule.events);
     updateEventStates(tiles, now);
-    window.clearTimeout(timer);
-    if (!schedule.demoTime) {
-      timer = window.setTimeout(render, Math.max(0, nextUpdateTime(events, now) - Date.now()));
-    }
+    element("week").hidden = false;
+    return;
   }
 
-  function changeWeek(direction) {
-    const previous = selectedWeek;
-    const current = startOfWeek(new Date());
-    const target = addDays(selectedWeek ?? current, direction * 7);
-    selectedWeek = +target === +current ? undefined : target;
-    try {
-      render();
-    } catch (error) {
-      selectedWeek = previous;
-      setText("calendar-note", error.message);
-      element("calendar-note").hidden = false;
-    }
+  const touch = element("allow-touch");
+  const weekLength = element("week-length");
+  const now = schedule.demoTime ?? new Date();
+  const currentWeek = startOfWeek(now);
+  let selectedWeek = currentWeek;
+
+  function render() {
+    const tiles = renderWeek(selectedWeek, schedule.events, Number(weekLength.value));
+    updateEventStates(tiles, now);
   }
 
   const previousWeek = element("previous-week");
   const nextWeek = element("next-week");
-  previousWeek.addEventListener("click", () => changeWeek(-1));
-  nextWeek.addEventListener("click", () => changeWeek(1));
-
-  function applySchedule(replacement) {
-    const previous = schedule;
-    schedule = replacement;
-    try {
+  previousWeek.addEventListener("click", () => {
+    selectedWeek = addDays(selectedWeek, -7);
+    render();
+  });
+  nextWeek.addEventListener("click", () => {
+    selectedWeek = addDays(selectedWeek, 7);
+    render();
+  });
+  touch.addEventListener("change", () => {
+    previousWeek.hidden = !touch.checked;
+    nextWeek.hidden = !touch.checked;
+    element("week-toolbar").classList.toggle("is-connected", touch.checked);
+    if (!touch.checked) {
+      selectedWeek = currentWeek;
       render();
-    } catch (error) {
-      schedule = previous;
-      render();
-      throw error;
     }
-    document.title = schedule.room.name + " · Raumbelegung";
-    updateNavigation();
-  }
+  });
+  weekLength.addEventListener("change", render);
 
-  function updateNavigation() {
-    const connected = Boolean(schedule.eventsForWeek);
-    const setupLink = element("setup-published-calendar");
-    const showSetupLink = !connected && refreshPublication && Boolean(schedule.setupUrl);
-    if (showSetupLink) setupLink.href = schedule.setupUrl;
-    setupLink.hidden = !showSetupLink;
-    element("open-calendar").hidden = connected || showSetupLink;
-    previousWeek.hidden = !connected;
-    nextWeek.hidden = !connected;
-    element("week-toolbar").classList.toggle("is-connected", connected);
-  }
-
-  setupCalendarSettings(applySchedule);
-  updateNavigation();
+  renderStatus(schedule.events, now);
   render();
-  element("status-grid").hidden = false;
   element("week").hidden = false;
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) render();
-  });
-  if (refreshPublication) {
-    async function refreshPublishedSchedule() {
-      try {
-        applySchedule(parseSchedule(await loadSchedule()));
-        setText("calendar-note", "");
-        element("calendar-note").hidden = true;
-      } catch {
-        setText("calendar-note", "Kalender konnte nicht aktualisiert werden. Letzter geladener Stand.");
-        element("calendar-note").hidden = false;
-      } finally {
-        window.setTimeout(refreshPublishedSchedule, 15 * 60_000);
-      }
-    }
-    window.setTimeout(refreshPublishedSchedule, 15 * 60_000);
-  }
-}
-
-function setupCalendarSettings(setSchedule) {
-  const dialog = element("calendar-settings");
-  const linkForm = element("calendar-link-form");
-  const input = element("calendar-url");
-  const submitButton = element("connect-calendar");
-  let feedUrl = null;
-  let feedVersion = 0;
-  let refreshTimer;
-
-  function showCalendarNote(message) {
-    setText("calendar-note", message);
-    element("calendar-note").hidden = !message;
-  }
-
-  function scheduleRefresh() {
-    window.clearTimeout(refreshTimer);
-    if (feedUrl) refreshTimer = window.setTimeout(refreshFeed, 15 * 60_000);
-  }
-
-  async function refreshFeed() {
-    const version = feedVersion;
-    try {
-      const content = await fetchCalendar(feedUrl);
-      if (version !== feedVersion) return;
-      setSchedule(parseCalendar(content));
-      showCalendarNote("");
-    } catch {
-      if (version === feedVersion) {
-        showCalendarNote("Kalender konnte nicht aktualisiert werden. Letzter geladener Stand.");
-      }
-    } finally {
-      if (version === feedVersion) scheduleRefresh();
-    }
-  }
-
-  element("open-calendar").addEventListener("click", () => {
-    input.setCustomValidity("");
-    dialog.showModal();
-  });
-  input.addEventListener("input", () => input.setCustomValidity(""));
-  submitButton.addEventListener("click", () => input.setCustomValidity(""));
-  linkForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (submitButton.disabled) return;
-    submitButton.disabled = true;
-    try {
-      const url = calendarLink(input.value);
-      setSchedule(parseCalendar(await fetchCalendar(url)));
-      feedUrl = url;
-      feedVersion += 1;
-      scheduleRefresh();
-      linkForm.reset();
-      showCalendarNote("");
-      dialog.close();
-    } catch (error) {
-      input.setCustomValidity(error.message);
-      if (dialog.open) input.reportValidity();
-    } finally {
-      submitButton.disabled = false;
-    }
-  });
 }
 
 start().catch((error) => {

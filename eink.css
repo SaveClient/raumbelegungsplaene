@@ -1,0 +1,219 @@
+:root {
+  color-scheme: light;
+  font-family: "SF Pro Text", -apple-system, system-ui, sans-serif;
+  color: #000;
+  background: #fff;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, p { margin: 0; }
+
+body {
+  display: flow-root;
+  min-height: 100vh;
+  background: #e6e6e6;
+}
+
+.eink-display {
+  width: 800px;
+  height: 400px;
+  zoom: var(--eink-scale, 1);
+  margin: 0 auto;
+  padding: 14px 14px 12px;
+  overflow: hidden;
+  outline: 1px solid #000;
+  background: #fff;
+  /* Threshold the composited view, including browser-smoothed text and edges. */
+  filter: contrast(1000);
+}
+
+.is-actual-size {
+  display: flex;
+  flex-direction: column;
+}
+
+.is-actual-size .eink-display { margin-top: 16px; }
+
+@media (min-height: 432px) {
+  .eink-display { margin-top: 16px; }
+}
+
+.eink-calibration {
+  order: -1;
+  width: min(440px, calc(100% - 28px));
+  margin: 16px auto 0;
+  padding: 14px;
+  border: 1px solid #000;
+  background: #fff;
+  font-size: 13px;
+}
+
+.eink-calibration summary { font-weight: 650; cursor: pointer; }
+.eink-calibration p { margin-top: 12px; }
+
+.eink-ruler {
+  position: relative;
+  height: 24px;
+  margin: 8px 0 2px;
+}
+
+.eink-ruler-line {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: var(--reference-length, 30mm);
+  height: 9px;
+  border: 2px solid #000;
+  border-top: 0;
+}
+
+#eink-reference-length {
+  position: absolute;
+  top: 2px;
+  /* The 16px-wide thumb is centered between the 40px and 260px endpoints. */
+  left: 32px;
+  width: 236px;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+#eink-reference-length::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #000;
+}
+
+#eink-reference-length::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #000;
+}
+
+#week {
+  display: grid;
+  grid-template-rows: 27px minmax(0, 1fr);
+  gap: 9px;
+  height: 100%;
+}
+
+#week-range {
+  font-size: 22px;
+  font-weight: 680;
+  line-height: 27px;
+  letter-spacing: -.025em;
+}
+
+.calendar {
+  --axis-width: 43px;
+  --day-header-height: 24px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--axis-width) repeat(5, 137px) 42px;
+  border: 1px solid #000;
+}
+
+.calendar-axis, .calendar-day {
+  display: grid;
+  grid-template-rows: var(--day-header-height) minmax(0, 1fr);
+  min-width: 0;
+}
+
+.calendar-day { border-left: 1px solid #000; }
+
+.day-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-bottom: 1px solid #000;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.day-long { display: none; }
+.day-number { font-weight: 750; }
+
+.day-body, .time-axis { position: relative; }
+
+.hour-label {
+  position: absolute;
+  right: 6px;
+  transform: translateY(-50%);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hour-label:first-child { transform: translateY(3px); }
+.hour-label:last-child { transform: translateY(calc(-100% - 3px)); }
+
+.hour-lines {
+  position: absolute;
+  inset: var(--day-header-height) 0 0 var(--axis-width);
+  pointer-events: none;
+}
+
+.hour-line {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dotted #000;
+}
+
+.calendar-event {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--event-top) + 2px);
+  left: calc(var(--event-left) + 3px);
+  width: calc(var(--event-width) - 6px);
+  height: calc(var(--event-height) - 4px);
+  top: round(nearest, calc(var(--event-top) + 2px), 1px);
+  left: round(nearest, calc(var(--event-left) + 3px), 1px);
+  width: round(nearest, calc(var(--event-width) - 6px), 1px);
+  height: round(nearest, calc(var(--event-height) - 4px), 1px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2px 4px;
+  overflow: hidden;
+  border: 1px solid #000;
+  background: #fff;
+  container-type: size;
+}
+
+.calendar-event.is-past { border-style: dashed; }
+.calendar-event.is-current { color: #fff; background: #000; }
+
+.event-name {
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+}
+
+.event-hours {
+  flex: 0 0 auto;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (height < 28px) {
+  .event-hours { display: none; }
+}

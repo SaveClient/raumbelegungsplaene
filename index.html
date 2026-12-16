@@ -5,60 +5,80 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>Raum 204 · Raumbelegung</title>
-  <link rel="stylesheet" href="styles.css?v=6">
-  <script defer src="vendor/ical.js"></script>
-  <script defer src="calendar.js?v=5"></script>
-  <script defer src="app.js?v=7"></script>
+  <link rel="stylesheet" href="styles.css?v=7">
+  <script defer src="app.js?v=8"></script>
+  <script defer src="preview.js"></script>
 </head>
 <body>
   <main class="dashboard">
-    <p class="load-error" id="load-error" role="alert" hidden></p>
+    <div class="display-stage" id="display-stage">
+      <div class="display-frame" id="display-frame">
+        <p class="load-error" id="load-error" role="alert" hidden></p>
 
-    <div class="status-grid" id="status-grid" hidden>
-      <section class="current-card" id="current-card" aria-label="Aktueller Raumstatus">
-        <p class="panel-label">Aktuell</p>
-        <div class="current-content">
-          <h1 id="current-title"></h1>
-          <p class="current-time" id="current-time"></p>
-        </div>
-      </section>
+        <div class="status-grid" id="status-grid" hidden>
+          <section class="current-card" id="current-card" aria-label="Aktueller Raumstatus">
+            <p class="panel-label">Aktuell</p>
+            <div class="current-content">
+              <h1 id="current-title"></h1>
+              <p class="current-time" id="current-time"></p>
+            </div>
+          </section>
 
-      <section class="next-card" aria-labelledby="next-label">
-        <h2 class="panel-label" id="next-label">Als Nächstes</h2>
-        <div>
-          <p class="next-title" id="next-title"></p>
-          <p class="next-time" id="next-time"></p>
+          <section class="next-card" aria-labelledby="next-label">
+            <h2 class="panel-label" id="next-label">Als Nächstes</h2>
+            <div>
+              <p class="next-title" id="next-title"></p>
+              <p class="next-time" id="next-time"></p>
+            </div>
+          </section>
         </div>
-      </section>
+
+        <section class="week" id="week" aria-labelledby="week-heading" hidden>
+          <div class="week-toolbar" id="week-toolbar">
+            <button class="week-arrow previous" id="previous-week" type="button" aria-label="Vorherige Woche" aria-controls="calendar" hidden></button>
+            <h2 class="week-heading" id="week-heading" aria-live="polite">
+              <span id="week-number"></span>
+              <span class="week-range" id="week-range"></span>
+            </h2>
+            <button class="week-arrow next" id="next-week" type="button" aria-label="Nächste Woche" aria-controls="calendar" hidden></button>
+          </div>
+          <div class="calendar" id="calendar"></div>
+        </section>
+      </div>
     </div>
 
-    <section class="week" id="week" aria-labelledby="week-heading" hidden>
-      <div class="week-toolbar" id="week-toolbar">
-        <button class="week-arrow previous" id="previous-week" type="button" aria-label="Vorherige Woche" aria-controls="calendar" hidden></button>
-        <h2 class="week-heading" id="week-heading" aria-live="polite">
-          <span id="week-number"></span>
-          <span class="week-range" id="week-range"></span>
-        </h2>
-        <button class="calendar-button" id="open-calendar" type="button" aria-haspopup="dialog">iCal verbinden</button>
-        <a class="calendar-button" id="setup-published-calendar" hidden>iCal verbinden</a>
-        <button class="week-arrow next" id="next-week" type="button" aria-label="Nächste Woche" aria-controls="calendar" hidden></button>
+    <section class="display-settings" aria-labelledby="display-settings-heading">
+      <header class="display-settings-header">
+        <h2 id="display-settings-heading">Display-Einstellungen</h2>
+      </header>
+      <div class="display-options">
+        <label><input id="show-status" type="checkbox"> Aktuelle und nächste Belegung anzeigen</label>
+        <label><input id="show-gray" type="checkbox"> Graustufen unterstützen</label>
+        <label><input id="allow-touch" type="checkbox"> Touch unterstützen</label>
+        <label>Wochentage
+          <select id="week-length">
+            <option value="5" selected>5 Tage · Montag–Freitag</option>
+            <option value="6">6 Tage · Montag–Samstag</option>
+          </select>
+        </label>
+        <fieldset class="display-dimensions">
+          <legend>Auflösung in Pixeln</legend>
+          <label>Breite <input id="display-width" type="number" min="320" max="3840" step="1" value="800" required></label>
+          <label>Höhe <input id="display-height" type="number" min="200" max="2160" step="1" value="400" required></label>
+        </fieldset>
+        <label>Diagonale in Zoll <input id="display-inch" type="number" min="1" max="50" step="any" value="7.5" required></label>
       </div>
-      <div class="calendar" id="calendar"></div>
-      <p class="calendar-note" id="calendar-note" role="status" hidden></p>
+      <div class="display-calibration">
+        <label><input id="actual-size" type="checkbox"> Originalgröße anzeigen</label>
+        <output id="physical-size" for="display-width display-height display-inch"></output>
+        <p id="ruler-help">Ziehe den Griff, bis die Linie am Monitor genau 3 cm misst.</p>
+        <div class="display-ruler">
+          <div class="display-ruler-line" aria-hidden="true"></div>
+          <input id="reference-length" type="range" min="40" max="260" step="0.1" aria-label="Länge der Referenzlinie" aria-describedby="ruler-help">
+        </div>
+      </div>
     </section>
   </main>
-
-  <dialog class="calendar-settings" id="calendar-settings" aria-labelledby="calendar-settings-title">
-    <div class="settings-header">
-      <h2 id="calendar-settings-title">Kalender verbinden</h2>
-      <form method="dialog"><button class="calendar-button">Schließen</button></form>
-    </div>
-    <form class="calendar-form" id="calendar-link-form">
-      <label for="calendar-url">iCal-Link</label>
-      <input id="calendar-url" type="password" autocomplete="off" spellcheck="false" required>
-      <button class="calendar-button primary" id="connect-calendar" type="submit">Verbinden</button>
-    </form>
-  </dialog>
 
   <!-- Offline-Kopie der Beispieldaten für das direkte Öffnen per Doppelklick. -->
   <script type="application/json" id="offline-data">
@@ -76,9 +96,9 @@
     { "titel": "Einführung in die BWL", "start": "2026-12-15T12:00", "ende": "2026-12-15T13:30" },
     { "titel": "Mathematik 1", "start": "2026-12-16T10:00", "ende": "2026-12-16T11:30" },
     { "titel": "Datenbanken", "start": "2026-12-16T12:00", "ende": "2026-12-16T13:30" },
-    { "titel": "Elektrotechnik", "start": "2026-12-17T08:00", "ende": "2026-12-17T09:30" },
+    { "titel": "Konzeption betrieblicher Anwendungssysteme", "start": "2026-12-17T08:00", "ende": "2026-12-17T09:30" },
     { "titel": "Softwaretechnik", "start": "2026-12-17T10:00", "ende": "2026-12-17T11:30" },
-    { "titel": "Rechnernetze", "start": "2026-12-17T14:00", "ende": "2026-12-17T15:30" },
+    { "titel": "Generative KI und Deep Lerning", "start": "2026-12-17T14:00", "ende": "2026-12-17T15:30" },
     { "titel": "Statistik", "start": "2026-12-18T10:00", "ende": "2026-12-18T11:30" },
     { "titel": "Webentwicklung", "start": "2026-12-18T12:00", "ende": "2026-12-18T13:30" },
     { "titel": "Technische Mechanik", "start": "2026-12-21T08:00", "ende": "2026-12-21T09:30" },

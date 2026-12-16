@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wochenplan · E-Ink 800 × 400</title>
+  <link rel="stylesheet" href="eink.css?v=10">
+  <script defer src="app.js?v=8"></script>
+</head>
+<body>
+  <main class="eink-display" id="eink-display">
+    <p id="load-error" role="alert" hidden></p>
+    <section id="week" aria-labelledby="week-range" hidden>
+      <h1 id="week-range"></h1>
+      <div class="calendar" id="calendar"></div>
+    </section>
+  </main>
+
+  <details class="eink-calibration" id="eink-calibration" open hidden>
+    <summary>Originalgröße kalibrieren</summary>
+    <p id="eink-ruler-help">Ziehe den rechten Griff, bis die Linie am Monitor genau 3 cm misst.</p>
+    <div class="eink-ruler">
+      <div class="eink-ruler-line" aria-hidden="true"></div>
+      <input id="eink-reference-length" type="range" min="40" max="260" step="0.1"
+             aria-label="Länge der Referenzlinie" aria-describedby="eink-ruler-help">
+    </div>
+  </details>
+
+  <script>
+    if (new URLSearchParams(location.search).get("originalgroesse") === "1") {
+      const widthMm = 7.5 * 25.4 * 800 / Math.hypot(800, 400);
+      const screen = document.getElementById("eink-display");
+      const calibration = document.getElementById("eink-calibration");
+      const reference = document.getElementById("eink-reference-length");
+
+      function applyScale() {
+        const referencePx = reference.valueAsNumber;
+        const widthCssPx = widthMm / 30 * referencePx;
+        calibration.style.setProperty("--reference-length", referencePx + "px");
+        screen.style.setProperty("--eink-scale", widthCssPx / 800);
+      }
+
+      reference.valueAsNumber = 30 / 25.4 * 96;
+      applyScale();
+      document.body.classList.add("is-actual-size");
+      calibration.hidden = false;
+      reference.addEventListener("input", applyScale);
+    }
+  </script>
+
+  <script type="application/json" id="offline-data">
+{
+  "raum": {
+    "name": "Raum 204",
+    "beschreibung": "Besprechungsraum · 2. Obergeschoss"
+  },
+  "demoZeit": "2026-12-16T11:12:00",
+  "termine": [
+    { "titel": "Technische Mechanik", "start": "2026-12-14T08:00", "ende": "2026-12-14T09:30" },
+    { "titel": "Grundlagen der Programmierung", "start": "2026-12-14T10:00", "ende": "2026-12-14T11:30" },
+    { "titel": "Wirtschaftsinformatik", "start": "2026-12-14T14:00", "ende": "2026-12-14T15:30" },
+    { "titel": "Digitale Systeme", "start": "2026-12-15T08:00", "ende": "2026-12-15T09:30" },
+    { "titel": "Einführung in die BWL", "start": "2026-12-15T12:00", "ende": "2026-12-15T13:30" },
+    { "titel": "Mathematik 1", "start": "2026-12-16T10:00", "ende": "2026-12-16T11:30" },
+    { "titel": "Datenbanken", "start": "2026-12-16T12:00", "ende": "2026-12-16T13:30" },
+    { "titel": "Konzeption betrieblicher Anwendungssysteme", "start": "2026-12-17T08:00", "ende": "2026-12-17T09:30" },
+    { "titel": "Softwaretechnik", "start": "2026-12-17T10:00", "ende": "2026-12-17T11:30" },
+    { "titel": "Generative KI und Deep Lerning", "start": "2026-12-17T14:00", "ende": "2026-12-17T15:30" },
+    { "titel": "Statistik", "start": "2026-12-18T10:00", "ende": "2026-12-18T11:30" },
+    { "titel": "Webentwicklung", "start": "2026-12-18T12:00", "ende": "2026-12-18T13:30" },
+    { "titel": "Technische Mechanik", "start": "2026-12-21T08:00", "ende": "2026-12-21T09:30" },
+    { "titel": "Grundlagen der Programmierung", "start": "2026-12-22T10:00", "ende": "2026-12-22T11:30" }
+  ]
+}
+  </script>
+</body>
+</html>
