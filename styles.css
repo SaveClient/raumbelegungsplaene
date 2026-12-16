@@ -349,12 +349,12 @@ body { background: #e6e6e6; }
 .display-settings-header h2 { font-size: 18px; margin-bottom: 12px; }
 .display-options { display: flex; gap: 12px 18px; flex-wrap: wrap; align-items: end; }
 .display-options label, .display-calibration label { display: inline-flex; gap: 6px; align-items: center; }
-.display-dimensions { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; }
-.display-dimensions legend { margin-bottom: 5px; padding: 0; font-weight: 650; }
+.display-dimensions, .display-scale { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.display-dimensions legend, .display-scale legend { margin-bottom: 5px; padding: 0; font-weight: 650; }
 .display-options input, .display-options select { font: inherit; }
 .display-options input[type="number"] { width: 7ch; }
 .display-calibration { border-top: 1px solid #bfbfbf; margin-top: 14px; padding-top: 12px; }
-.display-calibration output { margin-left: 8px; }
+.display-calibration output { display: block; margin-top: 9px; }
 .display-calibration p { margin-top: 6px; }
 .display-ruler { position: relative; height: 24px; margin-top: 7px; }
 .display-ruler-line {
