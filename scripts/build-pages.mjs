@@ -6,7 +6,10 @@ const require = createRequire(import.meta.url);
 const root = new URL("../", import.meta.url);
 const filename = (name) => new URL(name, root);
 const site = (name) => filename("_site/" + name);
-const assets = ["index.html", "styles.css", "app.js", "calendar.js", "preview.js", "eink.html", "eink.css", "vendor/ical.js", "vendor/ical.LICENSE"];
+const assets = [
+  "index.html", "qr.css", "qr-raumbelegung.png", "tuerschild-demo.html", "styles.css",
+  "app.js", "calendar.js", "preview.js", "eink.html", "eink.css", "vendor/ical.js", "vendor/ical.LICENSE",
+];
 const sizeLimit = 2 * 1024 * 1024;
 
 function addDays(date, count) {

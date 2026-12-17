@@ -356,6 +356,17 @@ body { background: #e6e6e6; }
 .display-calibration { border-top: 1px solid #bfbfbf; margin-top: 14px; padding-top: 12px; }
 .display-calibration output { display: block; margin-top: 9px; }
 .display-calibration p { margin-top: 6px; }
+.mode-nav { margin-top: 12px; text-align: center; }
+.mode-nav a {
+  display: inline-block;
+  padding: 8px 10px;
+  color: var(--secondary);
+  font-size: 11px;
+  text-underline-offset: 3px;
+}
+
+.mode-nav a:hover { color: #141414; }
+
 .display-ruler { position: relative; height: 24px; margin-top: 7px; }
 .display-ruler-line {
   position: absolute;

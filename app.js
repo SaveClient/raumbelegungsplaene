@@ -250,19 +250,26 @@ function updateEventStates(tiles, now) {
 
 async function start() {
   const schedule = parseSchedule(await loadSchedule());
+  const now = schedule.demoTime ?? new Date();
+  const currentWeek = startOfWeek(now);
 
   if (element("eink-display")) {
-    const now = schedule.demoTime ?? new Date();
-    const tiles = renderWeek(startOfWeek(now), schedule.events);
+    const tiles = renderWeek(currentWeek, schedule.events);
     updateEventStates(tiles, now);
     element("week").hidden = false;
     return;
   }
 
+  renderStatus(schedule.events, now);
   const touch = element("allow-touch");
+  if (!touch) {
+    updateEventStates(renderWeek(currentWeek, schedule.events, 5), now);
+    element("status-grid").hidden = false;
+    element("week").hidden = false;
+    return;
+  }
+
   const weekLength = element("week-length");
-  const now = schedule.demoTime ?? new Date();
-  const currentWeek = startOfWeek(now);
   let selectedWeek = currentWeek;
 
   function render() {
@@ -291,7 +298,6 @@ async function start() {
   });
   weekLength.addEventListener("change", render);
 
-  renderStatus(schedule.events, now);
   render();
   element("week").hidden = false;
 }
