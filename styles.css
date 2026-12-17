@@ -223,6 +223,12 @@ body, h1, h2, p { margin: 0; }
 
 .week-arrow.previous::before { transform: translateX(1px) rotate(-135deg); }
 
+.week-arrow.returns-to-current {
+  border-color: #000;
+  background: #000;
+  color: #fff;
+}
+
 .calendar-button {
   border: 1px solid #737373;
   border-radius: 7px;

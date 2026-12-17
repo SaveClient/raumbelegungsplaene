@@ -64,6 +64,7 @@ async function startQr() {
       ? currentEvents
       : qrWeekEvents(template, templateWeek, selectedWeek);
     updateEventStates(renderWeek(selectedWeek, visibleEvents, 5), now);
+    highlightReturnDirection(selectedWeek, currentWeek);
   }
 
   function changeWeek(direction) {

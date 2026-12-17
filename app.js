@@ -37,6 +37,11 @@ function startOfWeek(date) {
   return addDays(date, -((date.getDay() + 6) % 7));
 }
 
+function highlightReturnDirection(selectedWeek, currentWeek) {
+  element("previous-week").classList.toggle("returns-to-current", selectedWeek > currentWeek);
+  element("next-week").classList.toggle("returns-to-current", selectedWeek < currentWeek);
+}
+
 function isoWeekNumber(weekStart) {
   const thursday = addDays(weekStart, 3);
   const year = thursday.getFullYear();
@@ -269,6 +274,7 @@ async function start() {
   function render() {
     const tiles = renderWeek(selectedWeek, schedule.events, Number(weekLength.value));
     updateEventStates(tiles, now);
+    highlightReturnDirection(selectedWeek, currentWeek);
   }
 
   const previousWeek = element("previous-week");
