@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>Türschild-Demo · Raumbelegung</title>
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
   <script defer src="app.js?v=9"></script>
   <script defer src="preview.js?v=2"></script>
 </head>
@@ -64,17 +64,17 @@
         <fieldset class="display-dimensions">
           <legend>Auflösung in Pixeln</legend>
           <label>Breite <input id="display-width" type="number" min="320" max="3840" step="1" value="800" required></label>
-          <label>Höhe <input id="display-height" type="number" min="200" max="2160" step="1" value="400" required></label>
+          <label>Höhe <input id="display-height" type="number" min="200" max="2160" step="1" value="480" required></label>
         </fieldset>
         <label>Diagonale in Zoll <input id="display-inch" type="number" min="1" max="50" step="any" value="7.5" required></label>
       </div>
       <div class="display-calibration">
         <fieldset class="display-scale">
           <legend>Vorschaumaßstab</legend>
-          <label><input id="pixel-accurate" type="radio" name="display-scale" checked> Pixelgenau</label>
-          <label><input id="size-accurate" type="radio" name="display-scale"> Größengenau</label>
+          <label><input id="pixel-accurate" type="radio" name="display-scale"> Pixelgenau</label>
+          <label><input id="size-accurate" type="radio" name="display-scale" checked> Größengenau</label>
         </fieldset>
-        <div id="size-calibration" hidden>
+        <div id="size-calibration">
           <output id="physical-size" for="display-width display-height display-inch"></output>
           <p id="ruler-help">Ziehe den Griff, bis die Linie am Monitor genau 3 cm misst.</p>
           <div class="display-ruler">
