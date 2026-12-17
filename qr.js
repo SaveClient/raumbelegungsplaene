@@ -1,11 +1,5 @@
 "use strict";
 
-const campusTime = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Berlin",
-  year: "numeric", month: "2-digit", day: "2-digit",
-  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-});
-
 const supplementarySlots = [
   { day: 0, hour: 12, titles: ["Mathematik-Tutorium", "Projektwerkstatt", "Einführung in Git", "Lernwerkstatt Programmierung"] },
   { day: 1, hour: 10, titles: ["Datenbanken-Praktikum", "Workshop Datenvisualisierung", "Softwaretest-Übung"] },
@@ -14,12 +8,6 @@ const supplementarySlots = [
   { day: 4, hour: 8, titles: ["Prüfungsvorbereitung", "Statistik-Tutorium", "Workshop Webentwicklung", "Einführung in LaTeX"] },
   { day: 4, hour: 14, titles: ["Projektpräsentationen", "Usability-Labor", "Seminar IT-Sicherheit", "Werkstatt Digitale Medien", "Fachkolloquium"] },
 ];
-
-function campusClock(instant) {
-  // The shared grid uses wall-clock dates. Keep its axis in Erfurt time on every device.
-  const parts = Object.fromEntries(campusTime.formatToParts(instant).map(({ type, value }) => [type, Number(value)]));
-  return new Date(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
-}
 
 function dayNumber(date) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
@@ -63,40 +51,32 @@ function qrWeekEvents(template, templateWeek, week) {
 
 async function startQr() {
   const schedule = parseSchedule(await loadSchedule());
-  const templateWeek = startOfWeek(schedule.demoTime ?? schedule.events[0]?.start ?? campusClock(new Date()));
+  const now = schedule.demoTime ?? new Date();
+  const currentWeek = startOfWeek(now);
+  const templateWeek = startOfWeek(schedule.demoTime ?? schedule.events[0]?.start ?? now);
   const templateEnd = addDays(templateWeek, 5);
   const template = schedule.events.filter(event => event.start >= templateWeek && event.start < templateEnd);
-  let selectedWeek = null;
+  const currentEvents = qrWeekEvents(template, templateWeek, currentWeek);
+  let selectedWeek = currentWeek;
 
-  function render(now = campusClock(new Date())) {
-    const currentWeek = startOfWeek(now);
-    const week = selectedWeek ?? currentWeek;
-    const currentEvents = qrWeekEvents(template, templateWeek, currentWeek);
-    const nextEvents = qrWeekEvents(template, templateWeek, addDays(currentWeek, 7));
-    renderStatus([...currentEvents, ...nextEvents], now);
-    const visibleEvents = sameDay(week, currentWeek) ? currentEvents : qrWeekEvents(template, templateWeek, week);
-    updateEventStates(renderWeek(week, visibleEvents, 5, now), now);
+  function render() {
+    const visibleEvents = sameDay(selectedWeek, currentWeek)
+      ? currentEvents
+      : qrWeekEvents(template, templateWeek, selectedWeek);
+    updateEventStates(renderWeek(selectedWeek, visibleEvents, 5), now);
   }
 
   function changeWeek(direction) {
-    const now = campusClock(new Date());
-    const currentWeek = startOfWeek(now);
-    const target = addDays(selectedWeek ?? currentWeek, direction * 7);
-    selectedWeek = sameDay(target, currentWeek) ? null : target;
-    render(now);
+    selectedWeek = addDays(selectedWeek, direction * 7);
+    render();
   }
 
   element("previous-week").addEventListener("click", () => changeWeek(-1));
   element("next-week").addEventListener("click", () => changeWeek(1));
+  renderStatus([...currentEvents, ...qrWeekEvents(template, templateWeek, addDays(currentWeek, 7))], now);
   render();
   element("status-grid").hidden = false;
   element("week").hidden = false;
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) render();
-  });
-  setInterval(() => {
-    if (!document.hidden) render();
-  }, 15_000);
 }
 
 startQr().catch((error) => {

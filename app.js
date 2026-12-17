@@ -175,7 +175,7 @@ function makeEvent(segment, position) {
   return tile;
 }
 
-function renderWeek(weekStart, events, dayCount = 6, now) {
+function renderWeek(weekStart, events, dayCount = 6) {
   const weekEnd = addDays(weekStart, dayCount - 1);
   if (element("week-number")) setText("week-number", "KW " + isoWeekNumber(weekStart));
   setText("week-range", rangeFormat.formatRange(weekStart, weekEnd));
@@ -209,9 +209,7 @@ function renderWeek(weekStart, events, dayCount = 6, now) {
   const tiles = [];
   const columns = days.map((day, index) => {
     const column = createNode("section", "calendar-day");
-    const today = now && sameDay(day, now);
-    column.setAttribute("aria-label", (today ? "Heute, " : "") + dateFormat.format(day));
-    if (today) column.classList.add("is-today");
+    column.setAttribute("aria-label", dateFormat.format(day));
 
     const heading = createNode("div", "day-header");
     heading.setAttribute("aria-hidden", "true");
@@ -223,26 +221,12 @@ function renderWeek(weekStart, events, dayCount = 6, now) {
 
     const body = createNode("div", "day-body");
     const daySegments = segmentsByDay[index];
-    let indicator = null;
-    if (today) {
-      indicator = createNode("div", "now-indicator");
-      indicator.style.top = Math.min(100, Math.max(0, position(clockMinutes(now)))) + "%";
-      const label = createNode("span", "now-time", timeFormat.format(now));
-      label.setAttribute("aria-label", "Aktuelle Uhrzeit " + timeFormat.format(now));
-      indicator.append(label);
-    }
-
     placeInLanes(daySegments);
     for (const segment of daySegments) {
-      if (indicator && segment.event.end > now) {
-        body.append(indicator);
-        indicator = null;
-      }
       const tile = makeEvent(segment, position);
       tiles.push({ event: segment.event, tile });
       body.append(tile);
     }
-    if (indicator) body.append(indicator);
 
     column.append(heading, body);
     return column;
