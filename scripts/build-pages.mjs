@@ -7,7 +7,7 @@ const root = new URL("../", import.meta.url);
 const filename = (name) => new URL(name, root);
 const site = (name) => filename("_site/" + name);
 const assets = [
-  "index.html", "qr.css", "qr-raumbelegung.png", "tuerschild-demo.html", "styles.css",
+  "index.html", "qr.css", "qr.js", "qr-raumbelegung.png", "tuerschild-demo.html", "styles.css",
   "app.js", "calendar.js", "preview.js", "eink.html", "eink.css", "vendor/ical.js", "vendor/ical.LICENSE",
 ];
 const sizeLimit = 2 * 1024 * 1024;

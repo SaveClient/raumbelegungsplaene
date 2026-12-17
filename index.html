@@ -3,21 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <title>QR · Raum 204 · Raumbelegung</title>
+  <meta name="theme-color" content="#f5f7fb">
+  <title>QR · Raum 4.E.02 · Raumbelegung</title>
   <link rel="stylesheet" href="styles.css?v=9">
-  <link rel="stylesheet" href="qr.css">
-  <script defer src="app.js?v=9"></script>
+  <link rel="stylesheet" href="qr.css?v=2">
+  <script defer src="app.js?v=10"></script>
+  <script defer src="qr.js"></script>
 </head>
 <body class="qr-mode">
   <main class="dashboard">
+    <header class="room-heading">
+      <p>Raum</p>
+      <h1>4.E.02</h1>
+    </header>
     <p class="load-error" id="load-error" role="alert" hidden></p>
 
     <div class="status-grid" id="status-grid" hidden>
       <section class="current-card" id="current-card" aria-label="Aktueller Raumstatus">
         <p class="panel-label">Aktuell</p>
         <div class="current-content">
-          <h1 id="current-title"></h1>
+          <h2 id="current-title"></h2>
           <p class="current-time" id="current-time"></p>
         </div>
       </section>
@@ -32,16 +37,19 @@
     </div>
 
     <section class="week" id="week" aria-labelledby="week-heading" hidden>
-      <div class="week-toolbar" id="week-toolbar">
+      <div class="week-toolbar is-connected" id="week-toolbar">
+        <button class="week-arrow previous" id="previous-week" type="button" aria-label="Vorherige Woche" aria-controls="calendar"></button>
         <h2 class="week-heading" id="week-heading" aria-live="polite">
           <span id="week-number"></span>
           <span class="week-range" id="week-range"></span>
         </h2>
+        <button class="week-arrow next" id="next-week" type="button" aria-label="Nächste Woche" aria-controls="calendar"></button>
       </div>
       <div class="calendar" id="calendar"></div>
     </section>
 
     <nav class="mode-nav" aria-label="Ansicht wechseln">
+      <span>Beispielplan</span>
       <a href="tuerschild-demo.html">Türschild-Demo</a>
     </nav>
   </main>

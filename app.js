@@ -175,7 +175,7 @@ function makeEvent(segment, position) {
   return tile;
 }
 
-function renderWeek(weekStart, events, dayCount = 6) {
+function renderWeek(weekStart, events, dayCount = 6, now) {
   const weekEnd = addDays(weekStart, dayCount - 1);
   if (element("week-number")) setText("week-number", "KW " + isoWeekNumber(weekStart));
   setText("week-range", rangeFormat.formatRange(weekStart, weekEnd));
@@ -209,7 +209,9 @@ function renderWeek(weekStart, events, dayCount = 6) {
   const tiles = [];
   const columns = days.map((day, index) => {
     const column = createNode("section", "calendar-day");
-    column.setAttribute("aria-label", dateFormat.format(day));
+    const today = now && sameDay(day, now);
+    column.setAttribute("aria-label", (today ? "Heute, " : "") + dateFormat.format(day));
+    if (today) column.classList.add("is-today");
 
     const heading = createNode("div", "day-header");
     heading.setAttribute("aria-hidden", "true");
@@ -221,12 +223,26 @@ function renderWeek(weekStart, events, dayCount = 6) {
 
     const body = createNode("div", "day-body");
     const daySegments = segmentsByDay[index];
+    let indicator = null;
+    if (today) {
+      indicator = createNode("div", "now-indicator");
+      indicator.style.top = Math.min(100, Math.max(0, position(clockMinutes(now)))) + "%";
+      const label = createNode("span", "now-time", timeFormat.format(now));
+      label.setAttribute("aria-label", "Aktuelle Uhrzeit " + timeFormat.format(now));
+      indicator.append(label);
+    }
+
     placeInLanes(daySegments);
     for (const segment of daySegments) {
+      if (indicator && segment.event.end > now) {
+        body.append(indicator);
+        indicator = null;
+      }
       const tile = makeEvent(segment, position);
       tiles.push({ event: segment.event, tile });
       body.append(tile);
     }
+    if (indicator) body.append(indicator);
 
     column.append(heading, body);
     return column;
@@ -249,6 +265,7 @@ function updateEventStates(tiles, now) {
 }
 
 async function start() {
+  if (document.body.classList.contains("qr-mode")) return;
   const schedule = parseSchedule(await loadSchedule());
   const now = schedule.demoTime ?? new Date();
   const currentWeek = startOfWeek(now);
@@ -262,13 +279,6 @@ async function start() {
 
   renderStatus(schedule.events, now);
   const touch = element("allow-touch");
-  if (!touch) {
-    updateEventStates(renderWeek(currentWeek, schedule.events, 5), now);
-    element("status-grid").hidden = false;
-    element("week").hidden = false;
-    return;
-  }
-
   const weekLength = element("week-length");
   let selectedWeek = currentWeek;
 
